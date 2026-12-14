@@ -2,10 +2,12 @@ const { createCrud, createChildCrud, uniqueSlug, slugify, pool } = require('./ut
 
 const COMMON = [
   { name: 'sort_order', type: 'int', default: 0, min: 0 },
+  { name: 'is_active', type: 'bool', default: true },
 ];
 
 const CHILD_COMMON = [
   { name: 'sort_order', type: 'int', default: 0, min: 0 },
+  { name: 'is_active', type: 'bool', default: true },
 ];
 
 // Варианты сортировки для списков
@@ -31,21 +33,20 @@ function childSort(order = 'sort_order, id') {
 }
 
 // ============================================================
-// Цены на услуги (price_lists)
+// Разделы цен (price_sections)
 // ============================================================
 
-const PriceListsCrud = createCrud({
-  table: 'price_lists',
+const PriceGroupsCrud = createCrud({
+  table: 'price_groups',
   fields: [
-    { name: 'name', type: 'text', required: true, max: 255, label: 'Наименование' },
-    { name: 'price_from', type: 'number', min: 0, label: 'Цена от, ₽' },
+    { name: 'name', type: 'text', required: true, max: 200, label: 'Наименование раздела' },
     ...COMMON,
   ],
   orderBy: 'sort_order ASC, id ASC',
   sortOptions: [
-    { key: 'default', label: 'По порядку сортировки', orderBy: 'sort_order ASC, id ASC' },
-    { key: 'name_asc', label: 'По наименованию (А-Я)', orderBy: 'name ASC' },
-    { key: 'name_desc', label: 'По наименованию (Я-А)', orderBy: 'name DESC' },
+    { key: 'default', label: 'По порядку', orderBy: 'sort_order ASC, id ASC' },
+    { key: 'name_asc', label: 'По названию (А-Я)', orderBy: 'name ASC' },
+    { key: 'name_desc', label: 'По названию (Я-А)', orderBy: 'name DESC' },
     ...idSort(),
   ],
   searchFields: ['name'],
@@ -54,31 +55,84 @@ const PriceListsCrud = createCrud({
   ],
 });
 
+const PriceListsCrud = createCrud({
+  table: 'price_sections',
+  fields: [
+    { name: 'group_id', type: 'int', min: 1, label: 'Раздел (id)' },
+    { name: 'section_name', type: 'text', required: true, max: 200, label: 'Название раздела цен' },
+    { name: 'min_price', type: 'number', min: 0, label: 'Цена от (₽)' },
+    ...COMMON,
+  ],
+  publicColumns: "*, (SELECT pg.name FROM price_groups pg WHERE pg.id = price_sections.group_id) AS group_name",
+  orderBy: 'sort_order ASC, id ASC',
+  sortOptions: [
+    { key: 'default', label: 'По порядку', orderBy: 'sort_order ASC, id ASC' },
+    { key: 'name_asc', label: 'По названию (А-Я)', orderBy: 'section_name ASC' },
+    { key: 'name_desc', label: 'По названию (Я-А)', orderBy: 'section_name DESC' },
+    ...idSort(),
+  ],
+  searchFields: ['section_name', '(SELECT pg.name FROM price_groups pg WHERE pg.id = price_sections.group_id)'],
+  listFilterFields: [
+    { name: 'group_id', type: 'int' },
+    { name: 'is_active', type: 'bool' },
+  ],
+});
+
 // ============================================================
-// Категории цены на услуги (service_prices)
+// Категории прайс-листа (price_categories)
+// ============================================================
+
+const PriceCategoryGroupsCrud = createCrud({
+  table: 'price_categories',
+  fields: [
+    { name: 'section_id', type: 'int', required: true, min: 1, label: 'Раздел цен (id)' },
+    { name: 'service_code', type: 'text', max: 50, label: 'Код мед. услуги' },
+    { name: 'mics_code', type: 'text', max: 20, label: 'Код МИС' },
+    { name: 'service_name', type: 'text', required: true, max: 500, label: 'Наименование услуги' },
+    { name: 'duration_min', type: 'int', min: 0, label: 'Время, мин' },
+    ...COMMON,
+  ],
+  publicColumns:
+    '*, (SELECT ps.section_name FROM price_sections ps WHERE ps.id = price_categories.section_id) AS section_name',
+  orderBy: 'section_id ASC, sort_order ASC, id ASC',
+  sortOptions: [
+    { key: 'default', label: 'По разделу и порядку', orderBy: 'section_id ASC, sort_order ASC, id ASC' },
+    { key: 'name_asc', label: 'По наименованию (А-Я)', orderBy: 'service_name ASC' },
+    { key: 'name_desc', label: 'По наименованию (Я-А)', orderBy: 'service_name DESC' },
+    ...idSort(),
+  ],
+  searchFields: [
+    'service_name',
+    'service_code',
+    'mics_code',
+    '(SELECT ps.section_name FROM price_sections ps WHERE ps.id = price_categories.section_id)',
+  ],
+  listFilterFields: [
+    { name: 'section_id', type: 'int' },
+    { name: 'is_active', type: 'bool' },
+  ],
+});
+
+// ============================================================
+// Позиции прайс-листа (service_prices)
 // ============================================================
 
 const PriceCategoriesCrud = createCrud({
   table: 'service_prices',
   fields: [
-    { name: 'price_id', type: 'int', required: true, min: 1, label: 'Цена на услуги' },
-    { name: 'service_code', type: 'text', max: 50, label: 'Код Номенклатуры мед услуг' },
+    { name: 'section_id', type: 'int', min: 1, label: 'Раздел цен (id)' },
+    { name: 'service_code', type: 'text', max: 50, label: 'Код мед. услуги' },
     { name: 'mics_code', type: 'text', max: 20, label: 'Код МИС' },
-    { name: 'service_name', type: 'text', required: true, max: 500, label: 'Наименование медицинской услуги' },
-    { name: 'category', type: 'text', max: 150, label: 'Категория' },
+    { name: 'service_name', type: 'text', required: true, max: 500, label: 'Наименование услуги' },
     { name: 'duration_min', type: 'int', min: 0, label: 'Время, мин' },
-    { name: 'price', type: 'number', min: 0, label: 'Цена, ₽' },
-    { name: 'price_category_1', type: 'number', min: 0, label: 'Цена, категория I, ₽' },
-    { name: 'price_category_2', type: 'number', min: 0, label: 'Цена, категория II, ₽' },
-    { name: 'price_category_3', type: 'number', min: 0, label: 'Цена, категория III, ₽' },
     { name: 'price_single', type: 'number', min: 0, label: 'Единая цена, ₽' },
     ...COMMON,
   ],
   publicColumns:
-    '*, (SELECT pl.name FROM price_lists pl WHERE pl.id = service_prices.price_id) AS price_name',
-  orderBy: 'price_id ASC, sort_order ASC, id ASC',
+    "*, (SELECT ps.section_name FROM price_sections ps WHERE ps.id = service_prices.section_id) AS section_name",
+  orderBy: 'section_id ASC NULLS LAST, sort_order ASC, id ASC',
   sortOptions: [
-    { key: 'default', label: 'По цене и порядку', orderBy: 'price_id ASC, sort_order ASC, id ASC' },
+    { key: 'default', label: 'По разделу и порядку', orderBy: 'section_id ASC NULLS LAST, sort_order ASC, id ASC' },
     { key: 'name_asc', label: 'По наименованию (А-Я)', orderBy: 'service_name ASC' },
     { key: 'name_desc', label: 'По наименованию (Я-А)', orderBy: 'service_name DESC' },
     { key: 'price_asc', label: 'По цене (возр.)', orderBy: 'price_single ASC NULLS LAST, id ASC' },
@@ -89,12 +143,10 @@ const PriceCategoriesCrud = createCrud({
     'service_name',
     'service_code',
     'mics_code',
-    'category',
-    '(SELECT pl.name FROM price_lists pl WHERE pl.id = service_prices.price_id)',
+    '(SELECT ps.section_name FROM price_sections ps WHERE ps.id = service_prices.section_id)',
   ],
   listFilterFields: [
-    { name: 'price_id', type: 'int' },
-    { name: 'category', type: 'text' },
+    { name: 'section_id', type: 'int' },
     { name: 'is_active', type: 'bool' },
   ],
 });
@@ -163,7 +215,6 @@ const ServicesCrud = createCrud({
     { name: 'slug', type: 'text', max: 200, label: 'Slug (URL)' },
     { name: 'description', type: 'text', label: 'Описание процедуры' },
     { name: 'preparation', type: 'text', label: 'Подготовка к операции' },
-    { name: 'execution', type: 'text', label: 'Способ выполнения' },
     ...COMMON,
   ],
   orderBy: 'subsection_id ASC, sort_order ASC, id ASC',
@@ -193,11 +244,11 @@ const ServicesCrud = createCrud({
 
 const SERVICE_PROBLEM_FIELDS = [
   { name: 'title', type: 'text', required: true, max: 255, label: 'Название проблемы' },
-  { name: 'description', type: 'text', label: 'Описание проблемы' },
 ];
 
 const SERVICE_TYPE_FIELDS = [
-  { name: 'description', type: 'text', label: 'Описание вида' },
+  { name: 'description', type: 'text', label: 'Описание 1' },
+  { name: 'description_2', type: 'text', label: 'Описание 2' },
   { name: 'photo_before_1_path', type: 'text', max: 500, label: 'Фото до (1)' },
   { name: 'photo_after_1_path', type: 'text', max: 500, label: 'Фото после (1)' },
   { name: 'photo_before_2_path', type: 'text', max: 500, label: 'Фото до (2)' },
@@ -277,7 +328,7 @@ const ServiceProblemsAdmin = createServiceChildAdmin({
     { key: 'default', label: 'По услуге и порядку', orderBy: 'service_id ASC, id ASC' },
     ...idSort(),
   ],
-  searchFields: [serviceNameSearch('service_problems'), 'title', 'description'],
+  searchFields: [serviceNameSearch('service_problems'), 'title'],
   publicColumns:
     '*, (SELECT s.name FROM services s WHERE s.id = service_problems.service_id) AS service_name',
 });
@@ -371,16 +422,12 @@ const ProjectsCrud = createCrud({
     { name: 'slug', type: 'text', max: 200, label: 'Slug (URL)' },
     { name: 'description', type: 'text', label: 'Краткое описание' },
     { name: 'project_date', type: 'date', label: 'Дата проекта' },
-    { name: 'seasons_count', type: 'int', default: 0, min: 0, label: 'Количество сезонов' },
-    { name: 'participants_count', type: 'int', default: 0, min: 0, label: 'Количество участников' },
-    { name: 'experts_count', type: 'int', default: 0, min: 0, label: 'Количество экспертов' },
-    { name: 'partners_count', type: 'int', default: 0, min: 0, label: 'Количество партнёров' },
+    { name: 'seasons_count', type: 'int', default: 0, min: 0, label: 'Сезонов проекта' },
+    { name: 'participants_count', type: 'int', default: 0, min: 0, label: 'Участников' },
+    { name: 'experts_count', type: 'int', default: 0, min: 0, label: 'Экспертов' },
+    { name: 'partners_count', type: 'int', default: 0, min: 0, label: 'Партнёров' },
     { name: 'photo_path', type: 'text', max: 500 },
     { name: 'photo_alt', type: 'text', max: 255 },
-    { name: 'photo_2_path', type: 'text', max: 500 },
-    { name: 'photo_2_alt', type: 'text', max: 255 },
-    { name: 'photo_3_path', type: 'text', max: 500 },
-    { name: 'photo_3_alt', type: 'text', max: 255 },
     ...COMMON,
   ],
   orderBy: 'project_date DESC, sort_order ASC, id DESC',
@@ -493,10 +540,24 @@ const ProjectWorkFormats = createChildCrud({
   fields: PROJECT_WORK_FORMAT_FIELDS,
 });
 
+const PROJECT_PHOTO_FIELDS = [
+  { name: 'photo_path', type: 'text', required: true, max: 500, label: 'Фотография' },
+  { name: 'photo_alt', type: 'text', max: 255, label: 'Alt фотографии' },
+  { name: 'caption', type: 'text', max: 500, label: 'Подпись' },
+  ...CHILD_COMMON,
+];
+
+const ProjectPhotos = createChildCrud({
+  table: 'project_photos',
+  parentField: 'project_id',
+  sortOptions: childSort(),
+  fields: PROJECT_PHOTO_FIELDS,
+});
+
 // Этапы проекта
 const PROJECT_STAGE_FIELDS = [
   { name: 'stage_number', type: 'int', required: true, min: 1, label: 'Номер этапа' },
-  { name: 'description', type: 'text', label: 'Описание этапа' },
+  { name: 'title', type: 'text', required: true, max: 500, label: 'Название этапа' },
   ...CHILD_COMMON,
 ];
 
@@ -548,37 +609,6 @@ function projectAdminSort(orderBy) {
   ];
 }
 
-async function FillProjectPartnersCount(req, res) {
-  try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id < 1) {
-      return res.status(400).json({ success: false, message: 'Некорректный id проекта' });
-    }
-
-    const { rows } = await pool.query(
-      `UPDATE projects p
-       SET partners_count = (
-         SELECT COUNT(*)::int FROM project_partners pp WHERE pp.project_id = p.id
-       ),
-       updated_at = CURRENT_TIMESTAMP
-       WHERE p.id = $1
-       RETURNING partners_count`,
-      [id],
-    );
-
-    if (rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Проект не найден' });
-    }
-
-    return res.status(200).json({ success: true, data: rows[0] });
-  } catch (err) {
-    console.error('Ошибка при заполнении количества партнёров', err);
-    return res.status(500).json({
-      success: false,
-      message: `Ошибка при заполнении количества партнёров: ${err.message}`,
-    });
-  }
-}
 
 const ProjectDetailsAdmin = createProjectChildAdmin({
   table: 'project_details',
@@ -640,12 +670,22 @@ const ProjectWorkFormatsAdmin = createProjectChildAdmin({
     '*, (SELECT p.title FROM projects p WHERE p.id = project_work_formats.project_id) AS project_name',
 });
 
+const ProjectPhotosAdmin = createProjectChildAdmin({
+  table: 'project_photos',
+  fields: PROJECT_PHOTO_FIELDS,
+  orderBy: 'project_id ASC, sort_order ASC, id ASC',
+  sortOptions: projectAdminSort('project_id ASC, sort_order ASC, id ASC'),
+  searchFields: [projectNameSearch('project_photos'), 'photo_alt', 'caption'],
+  publicColumns:
+    '*, (SELECT p.title FROM projects p WHERE p.id = project_photos.project_id) AS project_name',
+});
+
 const ProjectStagesAdmin = createProjectChildAdmin({
   table: 'project_stages',
   fields: PROJECT_STAGE_FIELDS,
   orderBy: 'project_id ASC, stage_number ASC, id ASC',
   sortOptions: projectAdminSort('project_id ASC, stage_number ASC, id ASC'),
-  searchFields: [projectNameSearch('project_stages'), 'description'],
+  searchFields: [projectNameSearch('project_stages'), 'title', 'stage_number'],
   publicColumns:
     '*, (SELECT p.title FROM projects p WHERE p.id = project_stages.project_id) AS project_name',
 });
@@ -658,7 +698,8 @@ const NewsCrud = createCrud({
   table: 'news',
   fields: [
     { name: 'title', type: 'text', required: true, max: 255, label: 'Заголовок новости' },
-    { name: 'full_text', type: 'text', label: 'Большое описание' },
+    { name: 'full_text', type: 'text', label: 'Полное описание' },
+    { name: 'category', type: 'text', max: 100, label: 'Категория' },
     { name: 'photo_path', type: 'text', max: 500 },
     { name: 'photo_alt', type: 'text', max: 255 },
     { name: 'news_date', type: 'date', label: 'Дата публикации' },
@@ -697,11 +738,9 @@ const SpecialistsCrud = createCrud({
     { name: 'last_name', type: 'text', required: true, max: 150, label: 'Фамилия' },
     { name: 'first_name', type: 'text', required: true, max: 150, label: 'Имя' },
     { name: 'middle_name', type: 'text', max: 150, label: 'Отчество' },
-    { name: 'full_name', type: 'text', max: 400, label: 'ФИО полностью' },
-    { name: 'position', type: 'text', max: 255, label: 'Должность' },
+    { name: 'position', type: 'text', required: true, max: 255, label: 'Должность' },
     { name: 'short_description', type: 'text', label: 'Краткое описание' },
     { name: 'description', type: 'text', label: 'Основное описание' },
-    { name: 'operations_result', type: 'text', label: 'Результат операций' },
     { name: 'experience_since', type: 'year', label: 'Год начала стажа' },
     { name: 'operations_count', type: 'int', default: 0, min: 0, label: 'Количество операций' },
     { name: 'positive_reviews_percent', type: 'int', default: 0, min: 0, max: 100, label: 'Положительные отзывы, %' },
@@ -710,35 +749,40 @@ const SpecialistsCrud = createCrud({
     { name: 'slug', type: 'text', max: 200, label: 'Slug (URL)' },
     ...COMMON,
   ],
-  // experience_years считается триггером БД
-  orderBy: 'is_featured DESC, sort_order ASC, last_name ASC',
+  orderBy: 'sort_order ASC, last_name ASC',
   sortOptions: [
-    { key: 'default', label: 'По умолчанию (рекомендуемые, А-Я)', orderBy: 'is_featured DESC, sort_order ASC, last_name ASC' },
-    { key: 'name_asc', label: 'По ФИО (А-Я)', orderBy: 'full_name ASC' },
-    { key: 'name_desc', label: 'По ФИО (Я-А)', orderBy: 'full_name DESC' },
+    { key: 'default', label: 'По умолчанию (А-Я)', orderBy: 'sort_order ASC, last_name ASC' },
+    { key: 'name_asc', label: 'По фамилии (А-Я)', orderBy: 'last_name ASC, first_name ASC' },
+    { key: 'name_desc', label: 'По фамилии (Я-А)', orderBy: 'last_name DESC, first_name DESC' },
     { key: 'experience_desc', label: 'По стажу (больше → меньше)', orderBy: 'experience_since ASC NULLS LAST' },
     { key: 'operations_desc', label: 'По числу операций (убыв.)', orderBy: 'operations_count DESC NULLS LAST' },
     ...idSort(),
   ],
-  searchFields: ['full_name', 'last_name', 'first_name', 'middle_name', 'position'],
+  searchFields: ['last_name', 'first_name', 'middle_name', 'position'],
   listFilterFields: [
     { name: 'position', type: 'text' },
     { name: 'is_active', type: 'bool' },
-    { name: 'is_featured', type: 'bool' },
   ],
   beforeCreate: async (values) => {
-    if (!values.full_name) {
-      values.full_name = [values.last_name, values.first_name, values.middle_name]
-        .filter(Boolean)
-        .join(' ');
-    }
+    values.full_name = [values.last_name, values.first_name, values.middle_name]
+      .filter(Boolean)
+      .join(' ');
     if (values.position === undefined) values.position = '';
     if (!values.slug) values.slug = await uniqueSlug('specialists', slugify(values.full_name));
     return { values };
   },
   beforeUpdate: async (values, _body, id) => {
-    if (!values.full_name && (values.last_name || values.first_name)) {
-      values.full_name = [values.last_name, values.first_name, values.middle_name]
+    if (values.last_name || values.first_name || values.middle_name) {
+      const { rows } = await pool.query(
+        'SELECT last_name, first_name, middle_name FROM specialists WHERE id = $1',
+        [id],
+      );
+      const current = rows[0] ?? {};
+      values.full_name = [
+        values.last_name ?? current.last_name,
+        values.first_name ?? current.first_name,
+        values.middle_name ?? current.middle_name,
+      ]
         .filter(Boolean)
         .join(' ');
     }
@@ -754,13 +798,6 @@ const SPECIALIST_EXPERIENCE_FIELDS = [
   ...CHILD_COMMON,
 ];
 
-const SpecialistExperience = createChildCrud({
-  table: 'specialist_experience',
-  parentField: 'specialist_id',
-  sortOptions: childSort(),
-  fields: SPECIALIST_EXPERIENCE_FIELDS,
-});
-
 // Операции за время работы в клинике
 const SPECIALIST_OPERATION_FIELDS = [
   { name: 'title', type: 'text', required: true, max: 255, label: 'Название операции' },
@@ -768,26 +805,12 @@ const SPECIALIST_OPERATION_FIELDS = [
   ...CHILD_COMMON,
 ];
 
-const SpecialistOperations = createChildCrud({
-  table: 'specialist_operations',
-  parentField: 'specialist_id',
-  sortOptions: childSort(),
-  fields: SPECIALIST_OPERATION_FIELDS,
-});
-
 // Положительные отзывы
 const SPECIALIST_POSITIVE_REVIEW_FIELDS = [
   { name: 'title', type: 'text', required: true, max: 255, label: 'Заголовок отзыва' },
   { name: 'description', type: 'text', label: 'Текст отзыва' },
   ...CHILD_COMMON,
 ];
-
-const SpecialistPositiveReviews = createChildCrud({
-  table: 'specialist_positive_reviews',
-  parentField: 'specialist_id',
-  sortOptions: childSort(),
-  fields: SPECIALIST_POSITIVE_REVIEW_FIELDS,
-});
 
 // Направления деятельности = ссылки на услуги
 const SPECIALIST_SERVICE_FIELDS = [
@@ -811,6 +834,7 @@ const SPECIALIST_EDUCATION_FIELDS = [
   { name: 'organization', type: 'text', required: true, max: 500, label: 'Образовательная организация' },
   { name: 'year_issued', type: 'year', required: true, label: 'Год выдачи' },
   { name: 'qualification', type: 'text', required: true, max: 255, label: 'Квалификация' },
+  { name: 'document_number', type: 'text', max: 100, label: 'Номер документа' },
   ...CHILD_COMMON,
 ];
 
@@ -829,6 +853,7 @@ const SPECIALIST_ACCREDITATION_FIELDS = [
   { name: 'issue_date', type: 'date', required: true, label: 'Дата выдачи' },
   { name: 'expiry_date', type: 'date', required: true, label: 'Срок действия' },
   { name: 'note', type: 'text', max: 500, label: 'Примечание' },
+  { name: 'document_scan_path', type: 'text', max: 500, label: 'Скан документа' },
   ...CHILD_COMMON,
 ];
 
@@ -872,57 +897,6 @@ function createSpecialistChildAdmin({
     },
   });
 }
-
-const SpecialistExperienceAdmin = createSpecialistChildAdmin({
-  table: 'specialist_experience',
-  fields: SPECIALIST_EXPERIENCE_FIELDS,
-  orderBy: 'specialist_id ASC, sort_order ASC, id ASC',
-  sortOptions: [
-    { key: 'default', label: 'По специалисту и порядку', orderBy: 'specialist_id ASC, sort_order ASC, id ASC' },
-    ...idSort(),
-  ],
-  searchFields: [
-    specialistNameSearch('specialist_experience'),
-    'title',
-    'description',
-  ],
-  publicColumns:
-    '*, (SELECT sp.full_name FROM specialists sp WHERE sp.id = specialist_experience.specialist_id) AS specialist_name',
-});
-
-const SpecialistOperationsAdmin = createSpecialistChildAdmin({
-  table: 'specialist_operations',
-  fields: SPECIALIST_OPERATION_FIELDS,
-  orderBy: 'specialist_id ASC, sort_order ASC, id ASC',
-  sortOptions: [
-    { key: 'default', label: 'По специалисту и порядку', orderBy: 'specialist_id ASC, sort_order ASC, id ASC' },
-    ...idSort(),
-  ],
-  searchFields: [
-    specialistNameSearch('specialist_operations'),
-    'title',
-    'description',
-  ],
-  publicColumns:
-    '*, (SELECT sp.full_name FROM specialists sp WHERE sp.id = specialist_operations.specialist_id) AS specialist_name',
-});
-
-const SpecialistPositiveReviewsAdmin = createSpecialistChildAdmin({
-  table: 'specialist_positive_reviews',
-  fields: SPECIALIST_POSITIVE_REVIEW_FIELDS,
-  orderBy: 'specialist_id ASC, sort_order ASC, id ASC',
-  sortOptions: [
-    { key: 'default', label: 'По специалисту и порядку', orderBy: 'specialist_id ASC, sort_order ASC, id ASC' },
-    ...idSort(),
-  ],
-  searchFields: [
-    specialistNameSearch('specialist_positive_reviews'),
-    'title',
-    'description',
-  ],
-  publicColumns:
-    '*, (SELECT sp.full_name FROM specialists sp WHERE sp.id = specialist_positive_reviews.specialist_id) AS specialist_name',
-});
 
 const SpecialistEducationAdmin = createSpecialistChildAdmin({
   table: 'specialist_education',
@@ -977,9 +951,34 @@ const SpecialistAccreditationsAdmin = createSpecialistChildAdmin({
     '*, (SELECT sp.full_name FROM specialists sp WHERE sp.id = specialist_accreditations.specialist_id) AS specialist_name',
 });
 
+
+async function FillProjectPartnersCount(req, res) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return badRequest(res, 'Некорректный id проекта');
+
+    const { rows } = await pool.query(
+      `UPDATE projects
+       SET partners_count = (
+         SELECT COUNT(*)::int FROM project_partners
+         WHERE project_id = $1 AND (is_active = true OR is_active IS NULL)
+       )
+       WHERE id = $1
+       RETURNING partners_count`,
+      [id],
+    );
+    if (rows.length === 0) return notFound(res, 'Проект не найден');
+    ok(res, { partners_count: rows[0].partners_count });
+  } catch (err) {
+    serverError(res, err, 'Ошибка при подсчёте партнёров проекта');
+  }
+}
 module.exports = {
+  PriceGroupsCrud,
   PriceListsCrud,
   PriceCategoriesCrud,
+  PriceCategoryGroupsCrud,
+  FillProjectPartnersCount,
   ServiceSectionsCrud,
   ServiceSubsectionsCrud,
   ServicesCrud,
@@ -998,26 +997,21 @@ module.exports = {
   ProjectExperts,
   ProjectPartners,
   ProjectWorkFormats,
+  ProjectPhotos,
   ProjectStages,
-  FillProjectPartnersCount,
   ProjectDetailsAdmin,
   ProjectSeasonsAdmin,
   ProjectParticipantsAdmin,
   ProjectExpertsAdmin,
   ProjectPartnersAdmin,
   ProjectWorkFormatsAdmin,
+  ProjectPhotosAdmin,
   ProjectStagesAdmin,
   NewsCrud,
   SpecialistsCrud,
-  SpecialistExperience,
-  SpecialistOperations,
-  SpecialistPositiveReviews,
   SpecialistServices,
   SpecialistEducation,
   SpecialistAccreditations,
-  SpecialistExperienceAdmin,
-  SpecialistOperationsAdmin,
-  SpecialistPositiveReviewsAdmin,
   SpecialistEducationAdmin,
   SpecialistServicesAdmin,
   SpecialistAccreditationsAdmin,

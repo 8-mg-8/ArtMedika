@@ -5,8 +5,10 @@ const Admin = require('../controlers/ControllerAdmin.js');
 const Public = require('../controlers/ControllerPublic.js');
 const Upload = require('../controlers/ControllerUpload.js');
 const {
+  PriceGroupsCrud,
   PriceListsCrud,
   PriceCategoriesCrud,
+  PriceCategoryGroupsCrud,
   ServiceSectionsCrud,
   ServiceSubsectionsCrud,
   ServicesCrud,
@@ -25,26 +27,22 @@ const {
   ProjectExperts,
   ProjectPartners,
   ProjectWorkFormats,
+  ProjectPhotos,
   ProjectStages,
-  FillProjectPartnersCount,
   ProjectDetailsAdmin,
   ProjectSeasonsAdmin,
   ProjectParticipantsAdmin,
   ProjectExpertsAdmin,
   ProjectPartnersAdmin,
   ProjectWorkFormatsAdmin,
+  ProjectPhotosAdmin,
   ProjectStagesAdmin,
+  FillProjectPartnersCount,
   NewsCrud,
   SpecialistsCrud,
-  SpecialistExperience,
-  SpecialistOperations,
-  SpecialistPositiveReviews,
   SpecialistServices,
   SpecialistEducation,
   SpecialistAccreditations,
-  SpecialistExperienceAdmin,
-  SpecialistOperationsAdmin,
-  SpecialistPositiveReviewsAdmin,
   SpecialistEducationAdmin,
   SpecialistServicesAdmin,
   SpecialistAccreditationsAdmin,
@@ -95,12 +93,26 @@ router.get('/specialists/:id/detail', SpecialistsCrud.getOne);
 // ============================================================
 // АДМИН: ЦЕНЫ НА УСЛУГИ
 // ============================================================
+router.get('/admin/priceGroups', requireAdmin, PriceGroupsCrud.list);
+router.get('/admin/priceGroups/:id', requireAdmin, PriceGroupsCrud.getOne);
+router.post('/admin/priceGroups', requireAdmin, PriceGroupsCrud.create);
+router.put('/admin/priceGroups/:id', requireAdmin, PriceGroupsCrud.update);
+router.patch('/admin/priceGroups/:id', requireAdmin, PriceGroupsCrud.patch);
+router.delete('/admin/priceGroups/:id', requireAdmin, PriceGroupsCrud.remove);
+
 router.get('/admin/priceLists', requireAdmin, PriceListsCrud.list);
 router.get('/admin/priceLists/:id', requireAdmin, PriceListsCrud.getOne);
 router.post('/admin/priceLists', requireAdmin, PriceListsCrud.create);
 router.put('/admin/priceLists/:id', requireAdmin, PriceListsCrud.update);
 router.patch('/admin/priceLists/:id', requireAdmin, PriceListsCrud.patch);
 router.delete('/admin/priceLists/:id', requireAdmin, PriceListsCrud.remove);
+
+router.get('/admin/priceCategoryGroups', requireAdmin, PriceCategoryGroupsCrud.list);
+router.get('/admin/priceCategoryGroups/:id', requireAdmin, PriceCategoryGroupsCrud.getOne);
+router.post('/admin/priceCategoryGroups', requireAdmin, PriceCategoryGroupsCrud.create);
+router.put('/admin/priceCategoryGroups/:id', requireAdmin, PriceCategoryGroupsCrud.update);
+router.patch('/admin/priceCategoryGroups/:id', requireAdmin, PriceCategoryGroupsCrud.patch);
+router.delete('/admin/priceCategoryGroups/:id', requireAdmin, PriceCategoryGroupsCrud.remove);
 
 router.get('/admin/priceCategories', requireAdmin, PriceCategoriesCrud.list);
 router.get('/admin/priceCategories/:id', requireAdmin, PriceCategoriesCrud.getOne);
@@ -247,6 +259,15 @@ router.put('/admin/projectWorkFormats/:id', requireAdmin, ProjectWorkFormatsAdmi
 router.patch('/admin/projectWorkFormats/:id', requireAdmin, ProjectWorkFormatsAdmin.patch);
 router.delete('/admin/projectWorkFormats/:id', requireAdmin, ProjectWorkFormatsAdmin.remove);
 
+router.get('/admin/projects/:id/photos', requireAdmin, ProjectPhotos.list);
+router.post('/admin/projects/:id/photos', requireAdmin, ProjectPhotos.create);
+router.get('/admin/projectPhotos', requireAdmin, ProjectPhotosAdmin.list);
+router.get('/admin/projectPhotos/:id', requireAdmin, ProjectPhotosAdmin.getOne);
+router.post('/admin/projectPhotos', requireAdmin, ProjectPhotosAdmin.create);
+router.put('/admin/projectPhotos/:id', requireAdmin, ProjectPhotosAdmin.update);
+router.patch('/admin/projectPhotos/:id', requireAdmin, ProjectPhotosAdmin.patch);
+router.delete('/admin/projectPhotos/:id', requireAdmin, ProjectPhotosAdmin.remove);
+
 router.get('/admin/projects/:id/stages', requireAdmin, ProjectStages.list);
 router.post('/admin/projects/:id/stages', requireAdmin, ProjectStages.create);
 router.get('/admin/projectStages', requireAdmin, ProjectStagesAdmin.list);
@@ -276,32 +297,8 @@ router.put('/admin/specialists/:id', requireAdmin, SpecialistsCrud.update);
 router.patch('/admin/specialists/:id', requireAdmin, SpecialistsCrud.patch);
 router.delete('/admin/specialists/:id', requireAdmin, SpecialistsCrud.remove);
 
-router.get('/admin/specialists/:id/experience', requireAdmin, SpecialistExperience.list);
-router.post('/admin/specialists/:id/experience', requireAdmin, SpecialistExperience.create);
-router.get('/admin/specialistExperience', requireAdmin, SpecialistExperienceAdmin.list);
-router.get('/admin/specialistExperience/:id', requireAdmin, SpecialistExperienceAdmin.getOne);
-router.post('/admin/specialistExperience', requireAdmin, SpecialistExperienceAdmin.create);
-router.put('/admin/specialistExperience/:id', requireAdmin, SpecialistExperienceAdmin.update);
-router.patch('/admin/specialistExperience/:id', requireAdmin, SpecialistExperienceAdmin.patch);
-router.delete('/admin/specialistExperience/:id', requireAdmin, SpecialistExperienceAdmin.remove);
 
-router.get('/admin/specialists/:id/operations', requireAdmin, SpecialistOperations.list);
-router.post('/admin/specialists/:id/operations', requireAdmin, SpecialistOperations.create);
-router.get('/admin/specialistOperations', requireAdmin, SpecialistOperationsAdmin.list);
-router.get('/admin/specialistOperations/:id', requireAdmin, SpecialistOperationsAdmin.getOne);
-router.post('/admin/specialistOperations', requireAdmin, SpecialistOperationsAdmin.create);
-router.put('/admin/specialistOperations/:id', requireAdmin, SpecialistOperationsAdmin.update);
-router.patch('/admin/specialistOperations/:id', requireAdmin, SpecialistOperationsAdmin.patch);
-router.delete('/admin/specialistOperations/:id', requireAdmin, SpecialistOperationsAdmin.remove);
 
-router.get('/admin/specialists/:id/positiveReviews', requireAdmin, SpecialistPositiveReviews.list);
-router.post('/admin/specialists/:id/positiveReviews', requireAdmin, SpecialistPositiveReviews.create);
-router.get('/admin/specialistPositiveReviews', requireAdmin, SpecialistPositiveReviewsAdmin.list);
-router.get('/admin/specialistPositiveReviews/:id', requireAdmin, SpecialistPositiveReviewsAdmin.getOne);
-router.post('/admin/specialistPositiveReviews', requireAdmin, SpecialistPositiveReviewsAdmin.create);
-router.put('/admin/specialistPositiveReviews/:id', requireAdmin, SpecialistPositiveReviewsAdmin.update);
-router.patch('/admin/specialistPositiveReviews/:id', requireAdmin, SpecialistPositiveReviewsAdmin.patch);
-router.delete('/admin/specialistPositiveReviews/:id', requireAdmin, SpecialistPositiveReviewsAdmin.remove);
 
 router.get('/admin/specialists/:id/services', requireAdmin, SpecialistServices.list);
 router.post('/admin/specialists/:id/services', requireAdmin, SpecialistServices.create);

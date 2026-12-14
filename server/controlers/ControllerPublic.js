@@ -48,6 +48,60 @@ async function loadServiceCard(service) {
 }
 
 class PublicController {
+  // GET /prices — плоский список цен
+  static async getPriceList(req, res) {
+    try {
+      const { rows } = await pool.query(
+        `SELECT sp.id, sp.section_id, ps.section_name,
+                sp.service_code, sp.mics_code, sp.service_name,
+                sp.duration_min, sp.price_single
+         FROM service_prices sp
+         LEFT JOIN price_sections ps ON ps.id = sp.section_id
+         WHERE sp.is_active = true
+         ORDER BY sp.sort_order, sp.id`,
+      );
+      ok(res, rows.map(serializeRow));
+    } catch (err) {
+      serverError(res, err, 'Ошибка при чтении прайс-листа');
+    }
+  }
+
+  // GET /price-sections — разделы + позиции
+  static async getPriceSections(req, res) {
+    try {
+      const [sectionsRes, itemsRes] = await Promise.all([
+        pool.query(
+          `SELECT id, section_name, min_price
+           FROM price_sections
+           WHERE is_active = true
+           ORDER BY sort_order, id`,
+        ),
+        pool.query(
+          `SELECT id, section_id, service_code, mics_code, service_name,
+                  duration_min, price_single
+           FROM service_prices
+           WHERE is_active = true
+           ORDER BY sort_order, id`,
+        ),
+      ]);
+
+      const itemsBySection = new Map();
+      for (const item of itemsRes.rows.map(serializeRow)) {
+        if (!itemsBySection.has(item.section_id)) itemsBySection.set(item.section_id, []);
+        itemsBySection.get(item.section_id).push(item);
+      }
+
+      const sections = sectionsRes.rows.map((section) => ({
+        ...serializeRow(section),
+        items: itemsBySection.get(section.id) || [],
+      }));
+
+      ok(res, { sections });
+    } catch (err) {
+      serverError(res, err, 'Ошибка при чтении прайс-листа');
+    }
+  }
+
   // GET /services/tree — дерево каталога услуг: раздел → подраздел → услуга
   static async getServicesTree(req, res) {
     try {
@@ -156,7 +210,7 @@ class PublicController {
 
       const project = serializeRow(rows[0]);
 
-      const [details, seasons, participants, experts, partners, workFormats, stages] =
+      const [details, seasons, participants, experts, partners, workFormats, projectPhotos, stages] =
         await Promise.all([
           childrenByParent('project_details', 'project_id', project.id, 'id ASC'),
           childrenByParent('project_seasons', 'project_id', project.id),
@@ -164,13 +218,17 @@ class PublicController {
           childrenByParent('project_experts', 'project_id', project.id),
           childrenByParent('project_partners', 'project_id', project.id),
           childrenByParent('project_work_formats', 'project_id', project.id),
+          childrenByParent('project_photos', 'project_id', project.id),
           childrenByParent('project_stages', 'project_id', project.id),
         ]);
 
       const photos = [
         { path: project.photo_path, alt: project.photo_alt, caption: null },
-        { path: project.photo_2_path, alt: project.photo_2_alt, caption: null },
-        { path: project.photo_3_path, alt: project.photo_3_alt, caption: null },
+        ...projectPhotos.map((photo) => ({
+          path: photo.photo_path,
+          alt: photo.photo_alt,
+          caption: photo.caption ?? null,
+        })),
       ].filter((photo) => photo.path);
 
       ok(res, {
@@ -205,15 +263,12 @@ class PublicController {
 
       const specialist = serializeRow(rows[0]);
 
-      const [experience, operations, positiveReviews, education, accreditations, servicesResult] =
+      const [education, accreditations, servicesResult] =
         await Promise.all([
-          childrenByParent('specialist_experience', 'specialist_id', specialist.id),
-          childrenByParent('specialist_operations', 'specialist_id', specialist.id),
-          childrenByParent('specialist_positive_reviews', 'specialist_id', specialist.id),
           childrenByParent('specialist_education', 'specialist_id', specialist.id),
           childrenByParent('specialist_accreditations', 'specialist_id', specialist.id, 'expiry_date DESC'),
           pool.query(
-            `SELECT ss.id, ss.service_id, ss.is_primary, ss.sort_order,
+            `SELECT ss.id, ss.service_id, ss.sort_order,
                     s.name AS name, s.slug, sub.photo_path AS photo_path
              FROM specialist_services ss
              JOIN services s ON s.id = ss.service_id
@@ -226,13 +281,9 @@ class PublicController {
 
       ok(res, {
         ...specialist,
-        experience,
-        operations,
-        positive_reviews: positiveReviews,
         education,
         accreditations,
         services: servicesResult.rows.map(serializeRow),
-        reviews_count: positiveReviews.length,
       });
     } catch (err) {
       serverError(res, err, 'Ошибка при чтении специалиста');

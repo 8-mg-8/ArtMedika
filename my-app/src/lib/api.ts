@@ -160,7 +160,22 @@ export const lookups = {
   priceLists: async (): Promise<Option[]> => {
     const res = await crud<Record<string, unknown>>('/admin/priceLists').list({ limit: 500 });
     return (res.data ?? [])
+      .map((row) => ({ value: Number(row.id), label: String(row.section_name ?? '') }))
+      .filter((option) => option.label !== '');
+  },
+  priceGroups: async (): Promise<Option[]> => {
+    const res = await crud<Record<string, unknown>>('/admin/priceGroups').list({ limit: 500 });
+    return (res.data ?? [])
       .map((row) => ({ value: Number(row.id), label: String(row.name ?? '') }))
+      .filter((option) => option.label !== '');
+  },
+  priceCategoryGroups: async (): Promise<Option[]> => {
+    const res = await crud<Record<string, unknown>>('/admin/priceCategoryGroups').list({ limit: 500 });
+    return (res.data ?? [])
+      .map((row) => {
+        const section = row.section_name ? `${row.section_name} / ` : '';
+        return { value: Number(row.id), label: `${section}${String(row.service_name ?? '')}`.trim() };
+      })
       .filter((option) => option.label !== '');
   },
 };
@@ -173,22 +188,10 @@ export const api = {
     }),
   me: () => request<{ login: string }>('/admin/me'),
 
+  priceGroups: crud('/admin/priceGroups'),
   priceLists: crud('/admin/priceLists'),
+  priceCategoryGroups: crud('/admin/priceCategoryGroups'),
   priceCategories: crud('/admin/priceCategories'),
-  serviceSections: crud('/admin/serviceSections'),
-  serviceSubsections: crud('/admin/serviceSubsections'),
-  services: crud('/admin/services'),
-  serviceProblemsAdmin: crud('/admin/serviceProblems'),
-  serviceTypesAdmin: crud('/admin/serviceTypes'),
-  serviceResultsAdmin: crud('/admin/serviceResults'),
-  specialistExperienceAdmin: crud('/admin/specialistExperience'),
-  specialistOperationsAdmin: crud('/admin/specialistOperations'),
-  specialistPositiveReviewsAdmin: crud('/admin/specialistPositiveReviews'),
-  specialistEducationAdmin: crud('/admin/specialistEducation'),
-  specialistServicesAdmin: crud('/admin/specialistServices'),
-  specialistAccreditationsAdmin: crud('/admin/specialistAccreditations'),
-  promotions: crud('/admin/promotions'),
-  projects: crud('/admin/projects'),
   fillProjectPartnersCount: async (id: number): Promise<number> => {
     const res = await request<{ partners_count: number }>(
       `/admin/projects/${id}/partners-count`,
@@ -196,12 +199,24 @@ export const api = {
     );
     return res.data.partners_count;
   },
+  serviceSections: crud('/admin/serviceSections'),
+  serviceSubsections: crud('/admin/serviceSubsections'),
+  services: crud('/admin/services'),
+  serviceProblemsAdmin: crud('/admin/serviceProblems'),
+  serviceTypesAdmin: crud('/admin/serviceTypes'),
+  serviceResultsAdmin: crud('/admin/serviceResults'),
+  specialistEducationAdmin: crud('/admin/specialistEducation'),
+  specialistServicesAdmin: crud('/admin/specialistServices'),
+  specialistAccreditationsAdmin: crud('/admin/specialistAccreditations'),
+  promotions: crud('/admin/promotions'),
+  projects: crud('/admin/projects'),
   projectDetailsAdmin: crud('/admin/projectDetails'),
   projectSeasonsAdmin: crud('/admin/projectSeasons'),
   projectParticipantsAdmin: crud('/admin/projectParticipants'),
   projectExpertsAdmin: crud('/admin/projectExperts'),
   projectPartnersAdmin: crud('/admin/projectPartners'),
   projectWorkFormatsAdmin: crud('/admin/projectWorkFormats'),
+  projectPhotosAdmin: crud('/admin/projectPhotos'),
   projectStagesAdmin: crud('/admin/projectStages'),
   news: crud('/admin/news'),
   specialists: crud('/admin/specialists'),
@@ -229,16 +244,12 @@ export const api = {
     childCrud(`/admin/projects/${id}/partners`, '/admin/projectPartners'),
   projectWorkFormats: (id: number) =>
     childCrud(`/admin/projects/${id}/workFormats`, '/admin/projectWorkFormats'),
+  projectPhotos: (id: number) =>
+    childCrud(`/admin/projects/${id}/photos`, '/admin/projectPhotos'),
   projectStages: (id: number) =>
     childCrud(`/admin/projects/${id}/stages`, '/admin/projectStages'),
 
   // Специалисты — вложенные таблицы
-  specialistExperience: (id: number) =>
-    childCrud(`/admin/specialists/${id}/experience`, '/admin/specialistExperience'),
-  specialistOperations: (id: number) =>
-    childCrud(`/admin/specialists/${id}/operations`, '/admin/specialistOperations'),
-  specialistPositiveReviews: (id: number) =>
-    childCrud(`/admin/specialists/${id}/positiveReviews`, '/admin/specialistPositiveReviews'),
   specialistServices: (id: number) =>
     childCrud(`/admin/specialists/${id}/services`, '/admin/specialistServices'),
   specialistEducation: (id: number) =>

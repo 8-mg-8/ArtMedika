@@ -103,7 +103,6 @@ CREATE TABLE services (
     slug VARCHAR(200) UNIQUE,
     description TEXT,
     preparation TEXT,
-    execution TEXT,
     is_active BOOLEAN DEFAULT true,
     sort_order INTEGER DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -119,28 +118,26 @@ COMMENT ON TABLE services IS 'Услуги: ссылка на подраздел
 COMMENT ON COLUMN services.subsection_id IS 'Ссылка на подраздел услуги';
 COMMENT ON COLUMN services.description IS 'Описание процедуры';
 COMMENT ON COLUMN services.preparation IS 'Подготовка к операции';
-COMMENT ON COLUMN services.execution IS 'Способ выполнения';
 
--- Проблемы, которые позволяет решить услуга
+-- Какие проблемы решает услуга
 CREATE TABLE service_problems (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     service_id INTEGER NOT NULL,
     title VARCHAR(255) NOT NULL,
-    description TEXT,
+    sort_order INTEGER DEFAULT 0,
     is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_service_problems_service FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_service_problems_service ON service_problems(service_id);
-COMMENT ON TABLE service_problems IS 'Проблемы, которые позволяет решить услуга';
-COMMENT ON COLUMN service_problems.title IS 'Название проблемы';
-COMMENT ON COLUMN service_problems.description IS 'Текст с описанием проблемы';
+COMMENT ON TABLE service_problems IS 'Список проблем, которые решает услуга';
 
--- Виды услуги: описание + 4 фотографии (до/после, до/после)
+-- Виды услуги: описания + 4 фотографии (до/после, до/после)
 CREATE TABLE service_types (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     service_id INTEGER NOT NULL,
     description TEXT,
+    description_2 TEXT,
     photo_before_1_path VARCHAR(500),
     photo_after_1_path VARCHAR(500),
     photo_before_2_path VARCHAR(500),
@@ -151,7 +148,7 @@ CREATE TABLE service_types (
     CONSTRAINT fk_service_types_service FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_service_types_service ON service_types(service_id);
-COMMENT ON TABLE service_types IS 'Виды услуги: описание и фотографии до/после (4 фото)';
+COMMENT ON TABLE service_types IS 'Виды услуги: описания и фотографии до/после (4 фото)';
 
 -- Результаты процедуры: 2 фотографии до и после
 CREATE TABLE service_results (
@@ -208,10 +205,6 @@ CREATE TABLE projects (
     partners_count INTEGER DEFAULT 0,
     photo_path VARCHAR(500),
     photo_alt VARCHAR(255),
-    photo_2_path VARCHAR(500),
-    photo_2_alt VARCHAR(255),
-    photo_3_path VARCHAR(500),
-    photo_3_alt VARCHAR(255),
     is_active BOOLEAN DEFAULT true,
     sort_order INTEGER DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -222,7 +215,7 @@ CREATE INDEX idx_projects_date ON projects(project_date);
 CREATE INDEX idx_projects_slug ON projects(slug);
 CREATE TRIGGER trg_projects_updated_at
 BEFORE UPDATE ON projects FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
-COMMENT ON TABLE projects IS 'Проекты клиники: название, краткое описание, дата, счётчики разделов и фотографии';
+COMMENT ON TABLE projects IS 'Проекты клиники: название, краткое описание, дата, счётчики и фотография';
 
 -- Большое описание проекта: два небольших описания
 CREATE TABLE project_details (
@@ -318,7 +311,7 @@ CREATE TABLE project_stages (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     project_id INTEGER NOT NULL,
     stage_number INTEGER NOT NULL,
-    description TEXT,
+    title VARCHAR(500) NOT NULL,
     sort_order INTEGER DEFAULT 0,
     is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -328,50 +321,95 @@ CREATE INDEX idx_project_stages_project ON project_stages(project_id);
 CREATE INDEX idx_project_stages_number ON project_stages(stage_number);
 COMMENT ON TABLE project_stages IS 'Этапы проекта';
 
+-- Дополнительные фотографии проекта
+CREATE TABLE project_photos (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    project_id INTEGER NOT NULL,
+    photo_path VARCHAR(500) NOT NULL,
+    photo_alt VARCHAR(255),
+    caption VARCHAR(500),
+    sort_order INTEGER DEFAULT 0,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_project_photos_project FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_project_photos_project ON project_photos(project_id);
+COMMENT ON TABLE project_photos IS 'Фотографии проекта';
+
 -- ============================================================
--- РАЗДЕЛ 4: ЦЕНЫ НА УСЛУГИ (Price Lists)
+-- РАЗДЕЛ 4: ЦЕНЫ НА УСЛУГИ (Service Prices)
 -- ============================================================
 
-CREATE TABLE price_lists (
+CREATE TABLE price_groups (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    price_from DECIMAL(12,2),
-    is_active BOOLEAN DEFAULT true,
+    name VARCHAR(200) NOT NULL,
     sort_order INTEGER DEFAULT 0,
+    is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-CREATE INDEX idx_price_lists_name ON price_lists(name);
-CREATE TRIGGER trg_price_lists_updated_at
-BEFORE UPDATE ON price_lists FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
-COMMENT ON TABLE price_lists IS 'Цены на услуги';
+CREATE INDEX idx_price_groups_active ON price_groups(is_active);
+CREATE TRIGGER trg_price_groups_updated_at
+BEFORE UPDATE ON price_groups FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
+COMMENT ON TABLE price_groups IS 'Разделы (верхний уровень)';
 
--- Категории цены на услуги
-CREATE TABLE service_prices (
+CREATE TABLE price_sections (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    price_id INTEGER NOT NULL REFERENCES price_lists(id) ON DELETE CASCADE,
+    group_id INTEGER,
+    section_name VARCHAR(200) NOT NULL,
+    min_price DECIMAL(12,2),
+    sort_order INTEGER DEFAULT 0,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_price_sections_group FOREIGN KEY (group_id) REFERENCES price_groups(id) ON DELETE SET NULL
+);
+CREATE INDEX idx_price_sections_group ON price_sections(group_id);
+CREATE INDEX idx_price_sections_active ON price_sections(is_active);
+CREATE TRIGGER trg_price_sections_updated_at
+BEFORE UPDATE ON price_sections FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
+COMMENT ON TABLE price_sections IS 'Разделы цен (привязка к разделу)';
+
+CREATE TABLE price_categories (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    section_id INTEGER NOT NULL,
     service_code VARCHAR(50),
     mics_code VARCHAR(20),
     service_name VARCHAR(500) NOT NULL,
-    category VARCHAR(150),
     duration_min INTEGER,
-    price DECIMAL(12,2),
-    price_category_1 DECIMAL(12,2),
-    price_category_2 DECIMAL(12,2),
-    price_category_3 DECIMAL(12,2),
+    is_active BOOLEAN DEFAULT true,
+    sort_order INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_price_categories_section FOREIGN KEY (section_id) REFERENCES price_sections(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_price_categories_section ON price_categories(section_id);
+CREATE INDEX idx_price_categories_active ON price_categories(is_active);
+CREATE TRIGGER trg_price_categories_updated_at
+BEFORE UPDATE ON price_categories FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
+COMMENT ON TABLE price_categories IS 'Категории прайс-листа (привязка к разделу цен)';
+
+CREATE TABLE service_prices (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    section_id INTEGER,
+    service_code VARCHAR(50),
+    mics_code VARCHAR(20),
+    service_name VARCHAR(500) NOT NULL,
+    duration_min INTEGER,
     price_single DECIMAL(12,2),
     is_active BOOLEAN DEFAULT true,
     sort_order INTEGER DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_service_prices_section FOREIGN KEY (section_id) REFERENCES price_sections(id) ON DELETE SET NULL
 );
-CREATE INDEX idx_service_prices_price ON service_prices(price_id);
+CREATE INDEX idx_service_prices_section_id ON service_prices(section_id);
 CREATE INDEX idx_service_prices_code ON service_prices(service_code);
 CREATE INDEX idx_service_prices_mics ON service_prices(mics_code);
-CREATE INDEX idx_service_prices_category ON service_prices(category);
+CREATE INDEX idx_service_prices_active ON service_prices(is_active);
 CREATE TRIGGER trg_service_prices_updated_at
 BEFORE UPDATE ON service_prices FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
-COMMENT ON TABLE service_prices IS 'Категории цены на услуги';
+COMMENT ON TABLE service_prices IS 'Позиции прайс-листа';
 
 -- ============================================================
 -- РАЗДЕЛ 5: НОВОСТИ (News)
@@ -381,6 +419,7 @@ CREATE TABLE news (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
     full_text TEXT,
+    category VARCHAR(100),
     photo_path VARCHAR(500),
     photo_alt VARCHAR(255),
     news_date DATE,
@@ -392,10 +431,11 @@ CREATE TABLE news (
 );
 CREATE INDEX idx_news_active ON news(is_active);
 CREATE INDEX idx_news_date ON news(news_date);
+CREATE INDEX idx_news_category ON news(category);
 CREATE INDEX idx_news_slug ON news(slug);
 CREATE TRIGGER trg_news_updated_at
 BEFORE UPDATE ON news FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
-COMMENT ON TABLE news IS 'Новости клиники: фотография, название, дата, большое описание';
+COMMENT ON TABLE news IS 'Новости клиники: фотография, название, дата, описание';
 
 -- ============================================================
 -- РАЗДЕЛ 6: СПЕЦИАЛИСТЫ (Specialists) + связанные таблицы
@@ -410,83 +450,31 @@ CREATE TABLE specialists (
     position VARCHAR(255) NOT NULL,
     short_description TEXT,
     description TEXT,
-    operations_result TEXT,
     experience_since INTEGER,
     experience_years INTEGER,
     operations_count INTEGER DEFAULT 0,
     positive_reviews_percent INTEGER DEFAULT 0,
     photo_path VARCHAR(500),
     photo_alt VARCHAR(255),
-    email VARCHAR(255),
-    phone VARCHAR(50),
-    schedule TEXT,
     is_active BOOLEAN DEFAULT true,
-    is_featured BOOLEAN DEFAULT false,
     sort_order INTEGER DEFAULT 0,
     slug VARCHAR(200) UNIQUE,
-    meta_title VARCHAR(255),
-    meta_description VARCHAR(500),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX idx_specialists_active ON specialists(is_active);
 CREATE INDEX idx_specialists_position ON specialists(position);
-CREATE INDEX idx_specialists_featured ON specialists(is_featured);
 CREATE INDEX idx_specialists_slug ON specialists(slug);
 CREATE TRIGGER trg_specialists_updated_at
 BEFORE UPDATE ON specialists FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
 CREATE TRIGGER trg_specialists_experience_years
 BEFORE INSERT OR UPDATE ON specialists FOR EACH ROW EXECUTE FUNCTION fn_set_experience_years();
-COMMENT ON TABLE specialists IS 'Специалисты клиники: ФИО, фото, краткое описание';
+COMMENT ON TABLE specialists IS 'Специалисты клиники: ФИО, фото, описание';
 
--- Стаж
-CREATE TABLE specialist_experience (
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    specialist_id INTEGER NOT NULL,
-    title VARCHAR(255) NOT NULL,
-    description TEXT,
-    sort_order INTEGER DEFAULT 0,
-    is_active BOOLEAN DEFAULT true,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_specialist_experience_specialist FOREIGN KEY (specialist_id) REFERENCES specialists(id) ON DELETE CASCADE
-);
-CREATE INDEX idx_specialist_experience_specialist ON specialist_experience(specialist_id);
-COMMENT ON TABLE specialist_experience IS 'Стаж специалиста (название + описание)';
-
--- Операции за время работы в клинике
-CREATE TABLE specialist_operations (
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    specialist_id INTEGER NOT NULL,
-    title VARCHAR(255) NOT NULL,
-    description TEXT,
-    sort_order INTEGER DEFAULT 0,
-    is_active BOOLEAN DEFAULT true,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_specialist_operations_specialist FOREIGN KEY (specialist_id) REFERENCES specialists(id) ON DELETE CASCADE
-);
-CREATE INDEX idx_specialist_operations_specialist ON specialist_operations(specialist_id);
-COMMENT ON TABLE specialist_operations IS 'Операции, выполненные в клинике (название + описание)';
-
--- Положительные отзывы
-CREATE TABLE specialist_positive_reviews (
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    specialist_id INTEGER NOT NULL,
-    title VARCHAR(255) NOT NULL,
-    description TEXT,
-    sort_order INTEGER DEFAULT 0,
-    is_active BOOLEAN DEFAULT true,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_specialist_positive_reviews_specialist FOREIGN KEY (specialist_id) REFERENCES specialists(id) ON DELETE CASCADE
-);
-CREATE INDEX idx_specialist_positive_reviews_specialist ON specialist_positive_reviews(specialist_id);
-COMMENT ON TABLE specialist_positive_reviews IS 'Положительные отзывы (название + описание)';
-
--- Направления деятельности = ссылки на услуги
 CREATE TABLE specialist_services (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     specialist_id INTEGER NOT NULL,
     service_id INTEGER NOT NULL,
-    is_primary BOOLEAN DEFAULT false,
     sort_order INTEGER DEFAULT 0,
     is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -547,7 +535,7 @@ CREATE OR REPLACE VIEW v_services_tree AS
 SELECT
     sec.id AS section_id, sec.name AS section_name, sec.sort_order AS section_sort_order,
     sub.id AS subsection_id, sub.name AS subsection_name, sub.photo_path AS subsection_photo_path,
-    s.id AS service_id, s.name AS service_name, s.slug, s.description, s.preparation, s.execution,
+    s.id AS service_id, s.name AS service_name, s.slug, s.description, s.preparation,
     s.sort_order AS service_sort_order
 FROM service_sections sec
 JOIN service_subsections sub ON sub.section_id = sec.id
@@ -560,11 +548,10 @@ CREATE OR REPLACE VIEW v_services_with_prices AS
 SELECT
     s.id, s.name, s.slug, s.description, sub.photo_path,
     sp.service_code, sp.mics_code, sp.duration_min,
-    sp.price_category_1, sp.price_category_2, sp.price_category_3,
     sp.price_single
 FROM services s
 JOIN service_subsections sub ON sub.id = s.subsection_id
-LEFT JOIN service_prices sp ON s.name = sp.service_name
+LEFT JOIN service_prices sp ON sp.service_name = s.name AND sp.is_active = true
 WHERE s.is_active = true
 ORDER BY s.sort_order, s.id;
 
@@ -579,20 +566,21 @@ ORDER BY promotion_date DESC, sort_order ASC;
 -- Прайс-лист
 CREATE OR REPLACE VIEW v_price_list AS
 SELECT
-    pl.name AS price_name,
-    pl.name AS section_name,
-    sp.service_code, sp.mics_code, sp.service_name, sp.category, sp.duration_min,
-    COALESCE(sp.price_single::text,
-        CONCAT(COALESCE(sp.price_category_1, 0), ' / ', COALESCE(sp.price_category_2, 0), ' / ', COALESCE(sp.price_category_3, 0))
-    ) AS price_display
+    ps.section_name,
+    ps.min_price AS section_min_price,
+    sp.service_code,
+    sp.mics_code,
+    sp.service_name,
+    sp.duration_min,
+    sp.price_single::text AS price_display
 FROM service_prices sp
-JOIN price_lists pl ON pl.id = sp.price_id
-WHERE sp.is_active = true AND pl.is_active = true
-ORDER BY pl.sort_order, pl.id, sp.sort_order, sp.mics_code;
+LEFT JOIN price_sections ps ON ps.id = sp.section_id
+WHERE sp.is_active = true
+ORDER BY ps.section_name, sp.sort_order, sp.mics_code;
 
 -- Последние новости
 CREATE OR REPLACE VIEW v_latest_news AS
-SELECT id, title, photo_path, news_date
+SELECT id, title, category, photo_path, news_date
 FROM news
 WHERE is_active = true
 ORDER BY news_date DESC, sort_order DESC
@@ -603,9 +591,6 @@ CREATE OR REPLACE VIEW v_project_detail AS
 SELECT
     p.id, p.title, p.slug, p.description, p.project_date,
     p.photo_path, p.photo_alt,
-    p.photo_2_path, p.photo_2_alt,
-    p.photo_3_path, p.photo_3_alt,
-    p.seasons_count, p.participants_count, p.experts_count, p.partners_count,
     pd.context_description, pd.project_description,
     (SELECT JSON_AGG(row_to_json(t))
      FROM (
@@ -644,20 +629,17 @@ SELECT
      ) t) AS work_formats,
     (SELECT JSON_AGG(row_to_json(t))
      FROM (
-         SELECT ps.stage_number AS number, ps.description AS description
+         SELECT ps.stage_number AS number, ps.title AS title
          FROM project_stages ps
          WHERE ps.project_id = p.id
          ORDER BY ps.stage_number
      ) t) AS stages,
     (SELECT JSON_AGG(row_to_json(t))
      FROM (
-         SELECT photo.path AS path, photo.alt AS alt, NULL::varchar AS caption
-         FROM (VALUES
-             (p.photo_path, p.photo_alt),
-             (p.photo_2_path, p.photo_2_alt),
-             (p.photo_3_path, p.photo_3_alt)
-         ) AS photo(path, alt)
-         WHERE photo.path IS NOT NULL
+         SELECT pp.photo_path AS path, pp.photo_alt AS alt, pp.caption AS caption
+         FROM project_photos pp
+         WHERE pp.project_id = p.id
+         ORDER BY pp.sort_order
      ) t) AS photos
 FROM projects p
 LEFT JOIN project_details pd ON pd.project_id = p.id
@@ -667,49 +649,27 @@ WHERE p.is_active = true;
 CREATE OR REPLACE VIEW v_projects_stats AS
 SELECT
     p.id, p.title, p.project_date,
-    p.seasons_count,
-    p.participants_count,
-    p.experts_count,
-    p.partners_count,
+    (SELECT COUNT(*) FROM project_seasons ps WHERE ps.project_id = p.id) AS seasons_count,
+    (SELECT COUNT(*) FROM project_participants pp WHERE pp.project_id = p.id) AS participants_count,
+    (SELECT COUNT(*) FROM project_experts pe WHERE pe.project_id = p.id) AS experts_count,
+    (SELECT COUNT(*) FROM project_partners pp WHERE pp.project_id = p.id) AS partners_count,
     (SELECT COUNT(*) FROM project_work_formats pw WHERE pw.project_id = p.id) AS work_formats_count,
     (SELECT COUNT(*) FROM project_stages ps WHERE ps.project_id = p.id) AS stages_count,
-    (CASE WHEN p.photo_path IS NOT NULL THEN 1 ELSE 0 END +
-     CASE WHEN p.photo_2_path IS NOT NULL THEN 1 ELSE 0 END +
-     CASE WHEN p.photo_3_path IS NOT NULL THEN 1 ELSE 0 END) AS photos_count
+    (SELECT COUNT(*) FROM project_photos pp WHERE pp.project_id = p.id) AS photos_count
 FROM projects p WHERE p.is_active = true ORDER BY p.project_date DESC;
 
 -- Полная карточка специалиста
 CREATE OR REPLACE VIEW v_specialist_full AS
 SELECT
     s.id, s.full_name, s.last_name, s.first_name, s.middle_name, s.position,
-    s.short_description, s.description, s.operations_result,
+    s.short_description, s.description,
     s.experience_since, s.experience_years,
     s.operations_count, s.positive_reviews_percent,
-    s.photo_path, s.photo_alt, s.slug, s.is_featured, s.meta_title, s.meta_description,
+    s.photo_path, s.photo_alt, s.slug,
+
     (SELECT JSON_AGG(row_to_json(t))
      FROM (
-         SELECT se.title AS title, se.description AS description
-         FROM specialist_experience se
-         WHERE se.specialist_id = s.id AND se.is_active = true
-         ORDER BY se.sort_order
-     ) t) AS experience,
-    (SELECT JSON_AGG(row_to_json(t))
-     FROM (
-         SELECT so.title AS title, so.description AS description
-         FROM specialist_operations so
-         WHERE so.specialist_id = s.id AND so.is_active = true
-         ORDER BY so.sort_order
-     ) t) AS operations,
-    (SELECT JSON_AGG(row_to_json(t))
-     FROM (
-         SELECT spr.title AS title, spr.description AS description
-         FROM specialist_positive_reviews spr
-         WHERE spr.specialist_id = s.id AND spr.is_active = true
-         ORDER BY spr.sort_order
-     ) t) AS positive_reviews,
-    (SELECT JSON_AGG(row_to_json(t))
-     FROM (
-         SELECT sv.id, sv.service_id, sv.is_primary, sv.sort_order,
+         SELECT sv.id, sv.service_id, sv.sort_order,
                 sv2.name AS name, sv2.slug AS slug, sub.photo_path AS photo_path
          FROM specialist_services sv
          JOIN services sv2 ON sv2.id = sv.service_id
@@ -734,7 +694,6 @@ SELECT
          WHERE sa.specialist_id = s.id AND sa.is_active = true
          ORDER BY sa.expiry_date DESC
      ) t) AS accreditations,
-    (SELECT COUNT(*) FROM specialist_positive_reviews spr WHERE spr.specialist_id = s.id AND spr.is_active = true) AS reviews_count,
     (SELECT MIN(sa.expiry_date) FROM specialist_accreditations sa WHERE sa.specialist_id = s.id AND sa.is_active = true) AS next_accreditation_expiry
 FROM specialists s WHERE s.is_active = true ORDER BY s.sort_order, s.last_name;
 
@@ -743,10 +702,9 @@ CREATE OR REPLACE VIEW v_specialists_cards AS
 SELECT
     s.id, s.full_name, s.position, s.short_description, s.photo_path, s.photo_alt, s.slug,
     s.experience_since, s.experience_years,
-    s.operations_count, s.positive_reviews_percent, s.is_featured,
-    (SELECT COUNT(*) FROM specialist_positive_reviews spr WHERE spr.specialist_id = s.id AND spr.is_active = true) AS reviews_count,
+    s.operations_count, s.positive_reviews_percent,
     (SELECT COUNT(*) FROM specialist_services sv WHERE sv.specialist_id = s.id AND sv.is_active = true) AS services_count
-FROM specialists s WHERE s.is_active = true ORDER BY s.is_featured DESC, s.sort_order, s.last_name;
+FROM specialists s WHERE s.is_active = true ORDER BY s.sort_order, s.last_name;
 
 -- Истекающая аккредитация
 CREATE OR REPLACE VIEW v_specialists_expiring_accreditations AS

@@ -84,8 +84,9 @@ const serviceSectionsSection: SectionDef = {
   ],
   fields: [
     { name: 'name', label: 'Название раздела', type: 'text', required: true, wide: true },
+    { name: 'is_active', label: 'Активен', type: 'bool' },
   ],
-  defaults: {},
+  defaults: { is_active: true },
 };
 
 const serviceSubsectionsSection: SectionDef = {
@@ -110,8 +111,9 @@ const serviceSubsectionsSection: SectionDef = {
     { name: 'name', label: 'Название подраздела', type: 'text', required: true, wide: true },
     { name: 'photo_path', label: 'Фотография', type: 'file', folder: 'services' },
     { name: 'photo_alt', label: 'Alt фотографии', type: 'text', wide: true },
+    { name: 'is_active', label: 'Активен', type: 'bool' },
   ],
-  defaults: {},
+  defaults: { is_active: true },
 };
 
 // ============================================================
@@ -125,13 +127,11 @@ const serviceChildren: ChildSection[] = [
     make: (id) => api.serviceProblems(id),
     columns: [
       { key: 'id', label: 'ID' },
-      { key: 'title', label: 'Название' },
-      textCol('description', 'Описание проблемы', 60),
+      { key: 'title', label: 'Название проблемы' },
     ],
     fields: [
       { name: 'title', label: 'Название проблемы', type: 'text', required: true, wide: true },
-      { name: 'description', label: 'Описание проблемы', type: 'textarea', wide: true },
-      ],
+    ],
     defaults: {},
   },
   {
@@ -140,14 +140,14 @@ const serviceChildren: ChildSection[] = [
     make: (id) => api.serviceTypes(id),
     columns: [
       { key: 'id', label: 'ID' },
-      textCol('description', 'Описание', 50),
+      textCol('description', 'Описание 1', 40),
+      textCol('description_2', 'Описание 2', 40),
       photoCol('photo_before_1_path', 'До (1)'),
       photoCol('photo_after_1_path', 'После (1)'),
-      photoCol('photo_before_2_path', 'До (2)'),
-      photoCol('photo_after_2_path', 'После (2)'),
     ],
     fields: [
-      { name: 'description', label: 'Описание', type: 'textarea', wide: true },
+      { name: 'description', label: 'Описание 1', type: 'textarea', wide: true },
+      { name: 'description_2', label: 'Описание 2', type: 'textarea', wide: true },
       { name: 'photo_before_1_path', label: 'Фото до (1)', type: 'file', folder: 'services' },
       { name: 'photo_after_1_path', label: 'Фото после (1)', type: 'file', folder: 'services' },
       { name: 'photo_before_2_path', label: 'Фото до (2)', type: 'file', folder: 'services' },
@@ -167,8 +167,9 @@ const serviceChildren: ChildSection[] = [
     fields: [
       { name: 'photo_before_path', label: 'Фото до', type: 'file', folder: 'services' },
       { name: 'photo_after_path', label: 'Фото после', type: 'file', folder: 'services' },
+      { name: 'is_active', label: 'Активен', type: 'bool' },
       ],
-    defaults: {},
+    defaults: { is_active: true },
   },
   {
     key: 'specialists',
@@ -218,9 +219,9 @@ const servicesSection: SectionDef = {
     { name: 'name', label: 'Название', type: 'text', required: true, wide: true },
     { name: 'description', label: 'Описание процедуры', type: 'textarea', wide: true },
     { name: 'preparation', label: 'Подготовка к операции', type: 'textarea', wide: true },
-    { name: 'execution', label: 'Способ выполнения', type: 'textarea', wide: true },
+    { name: 'is_active', label: 'Активна', type: 'bool' },
   ],
-  defaults: {},
+  defaults: { is_active: true },
   children: serviceChildren,
 };
 
@@ -232,12 +233,11 @@ const serviceProblemsSection: SectionDef = {
   key: 'serviceProblems',
   label: 'Проблемы услуг',
   make: () => api.serviceProblemsAdmin,
-  searchPlaceholder: 'Поиск по услуге, названию, описанию...',
+  searchPlaceholder: 'Поиск по услуге, названию...',
   columns: [
     { key: 'id', label: 'ID' },
     { key: 'service_name', label: 'Услуга', render: (row) => String(row.service_name ?? '—') },
-    textCol('title', 'Название', 50),
-    textCol('description', 'Описание', 60),
+    textCol('title', 'Название проблемы', 80),
   ],
   fields: [
     {
@@ -248,9 +248,9 @@ const serviceProblemsSection: SectionDef = {
       optionsLoad: lookups.services,
     },
     { name: 'title', label: 'Название проблемы', type: 'text', required: true, wide: true },
-    { name: 'description', label: 'Описание проблемы', type: 'textarea', wide: true },
+    { name: 'is_active', label: 'Активна', type: 'bool' },
   ],
-  defaults: {},
+  defaults: { is_active: true },
 };
 
 const serviceTypesSection: SectionDef = {
@@ -261,11 +261,10 @@ const serviceTypesSection: SectionDef = {
   columns: [
     { key: 'id', label: 'ID' },
     { key: 'service_name', label: 'Услуга', render: (row) => String(row.service_name ?? '—') },
-    textCol('description', 'Описание', 50),
-    photoCol('photo_before_1_path', 'До (1)'),
-    photoCol('photo_after_1_path', 'После (1)'),
-    photoCol('photo_before_2_path', 'До (2)'),
-    photoCol('photo_after_2_path', 'После (2)'),
+    textCol('description', 'Описание 1', 40),
+    textCol('description_2', 'Описание 2', 40),
+    photoCol('photo_before_1_path', 'До 1'),
+    photoCol('photo_after_1_path', 'После 1'),
   ],
   fields: [
     {
@@ -275,13 +274,15 @@ const serviceTypesSection: SectionDef = {
       required: true,
       optionsLoad: lookups.services,
     },
-    { name: 'description', label: 'Описание', type: 'textarea', wide: true },
+    { name: 'description', label: 'Описание 1', type: 'textarea', wide: true },
+    { name: 'description_2', label: 'Описание 2', type: 'textarea', wide: true },
     { name: 'photo_before_1_path', label: 'Фото до (1)', type: 'file', folder: 'services' },
     { name: 'photo_after_1_path', label: 'Фото после (1)', type: 'file', folder: 'services' },
     { name: 'photo_before_2_path', label: 'Фото до (2)', type: 'file', folder: 'services' },
     { name: 'photo_after_2_path', label: 'Фото после (2)', type: 'file', folder: 'services' },
+    { name: 'is_active', label: 'Активен', type: 'bool' },
   ],
-  defaults: {},
+  defaults: { is_active: true },
 };
 
 const serviceResultsSection: SectionDef = {
@@ -333,8 +334,9 @@ const promotionsSection: SectionDef = {
     { name: 'promotion_date', label: 'Дата акции', type: 'date' },
     { name: 'photo_path', label: 'Фото', type: 'file', folder: 'promotions' },
     { name: 'photo_alt', label: 'Alt фото', type: 'text' },
+    { name: 'is_active', label: 'Активна', type: 'bool' },
   ],
-  defaults: {},
+  defaults: { is_active: true },
 };
 
 // ============================================================
@@ -354,7 +356,9 @@ const projectChildren: ChildSection[] = [
     fields: [
       { name: 'context_description', label: 'Описание 1', type: 'textarea', wide: true },
       { name: 'project_description', label: 'Описание 2', type: 'textarea', wide: true },
+      { name: 'is_active', label: 'Активен', type: 'bool' },
     ],
+    defaults: { is_active: true },
   },
   {
     key: 'partners',
@@ -364,12 +368,14 @@ const projectChildren: ChildSection[] = [
       { key: 'id', label: 'ID' },
       { key: 'title', label: 'Партнёр' },
       textCol('description', 'Описание', 50),
+      boolCol('Активен', 'is_active'),
     ],
     fields: [
       { name: 'title', label: 'Название партнёра', type: 'text', required: true, wide: true },
       { name: 'description', label: 'Описание', type: 'textarea', wide: true },
+      { name: 'is_active', label: 'Активен', type: 'bool' },
       ],
-    defaults: {},
+    defaults: { is_active: true },
   },
   {
     key: 'workFormats',
@@ -386,8 +392,26 @@ const projectChildren: ChildSection[] = [
       { name: 'description', label: 'Описание', type: 'textarea', wide: true },
       { name: 'photo_path', label: 'Фотография', type: 'file', folder: 'projects' },
       { name: 'photo_alt', label: 'Alt фото', type: 'text' },
+      { name: 'is_active', label: 'Активен', type: 'bool' },
       ],
-    defaults: {},
+    defaults: { is_active: true },
+  },
+  {
+    key: 'photos',
+    label: 'Фотографии',
+    make: (id) => api.projectPhotos(id),
+    columns: [
+      { key: 'id', label: 'ID' },
+      photoCol('photo_path', 'Фото'),
+      textCol('caption', 'Подпись', 50),
+    ],
+    fields: [
+      { name: 'photo_path', label: 'Фото', type: 'file', folder: 'projects', required: true },
+      { name: 'photo_alt', label: 'Alt', type: 'text' },
+      { name: 'caption', label: 'Подпись', type: 'text', wide: true },
+      { name: 'is_active', label: 'Активен', type: 'bool' },
+    ],
+    defaults: { is_active: true },
   },
   {
     key: 'stages',
@@ -396,13 +420,15 @@ const projectChildren: ChildSection[] = [
     columns: [
       { key: 'id', label: 'ID' },
       { key: 'stage_number', label: '№' },
-      textCol('description', 'Описание', 60),
+      textCol('title', 'Название', 60),
+      boolCol('Активен', 'is_active'),
     ],
     fields: [
-      { name: 'stage_number', label: 'Номер этапа', type: 'number', required: true, wide: true },
-      { name: 'description', label: 'Описание этапа', type: 'textarea', wide: true },
-      ],
-    defaults: {},
+      { name: 'stage_number', label: 'Номер этапа', type: 'number', required: true },
+      { name: 'title', label: 'Название этапа', type: 'text', required: true, wide: true },
+      { name: 'is_active', label: 'Активен', type: 'bool' },
+    ],
+    defaults: { is_active: true },
   },
 ];
 
@@ -414,51 +440,39 @@ const projectsSection: SectionDef = {
   columns: [
     { key: 'id', label: 'ID' },
     textCol('title', 'Название', 50),
-    { key: 'slug', label: 'Slug' },
     { key: 'project_date', label: 'Дата' },
-    { key: 'seasons_count', label: 'Сезоны' },
-    { key: 'participants_count', label: 'Участники' },
-    { key: 'experts_count', label: 'Эксперты' },
-    { key: 'partners_count', label: 'Партнёры' },
+    { key: 'seasons_count', label: 'Сезонов' },
+    { key: 'participants_count', label: 'Участников' },
+    { key: 'experts_count', label: 'Экспертов' },
+    { key: 'partners_count', label: 'Партнёров' },
     photoCol('photo_path', 'Фото'),
-    photoCol('photo_2_path', 'Доп. фото 1'),
-    photoCol('photo_3_path', 'Доп. фото 2'),
   ],
   fields: [
     { name: 'title', label: 'Название проекта', type: 'text', required: true, wide: true },
     { name: 'description', label: 'Краткое описание', type: 'textarea', wide: true },
     { name: 'project_date', label: 'Дата проекта', type: 'date' },
-    { name: 'seasons_count', label: 'Количество сезонов', type: 'number' },
-    { name: 'participants_count', label: 'Количество участников', type: 'number' },
-    { name: 'experts_count', label: 'Количество экспертов', type: 'number' },
+    { name: 'seasons_count', label: 'Сезонов проекта', type: 'number' },
+    { name: 'participants_count', label: 'Участников', type: 'number' },
+    { name: 'experts_count', label: 'Экспертов', type: 'number' },
     {
       name: 'partners_count',
-      label: 'Количество партнёров',
+      label: 'Партнёров',
       type: 'number',
       action: {
-        label: 'Заполнить автоматически',
+        label: 'Подсчитать партнёров',
         onClick: async ({ row, setValue }) => {
-          if (!row || typeof row.id !== 'number') {
-            throw new Error('Сначала сохраните проект');
-          }
-          const count = await api.fillProjectPartnersCount(row.id);
+          const id = Number(row?.id);
+          if (!id) throw new Error('Сначала сохраните проект');
+          const count = await api.fillProjectPartnersCount(id);
           setValue('partners_count', count);
         },
       },
     },
     { name: 'photo_path', label: 'Фото', type: 'file', folder: 'projects' },
     { name: 'photo_alt', label: 'Alt фото', type: 'text' },
-    { name: 'photo_2_path', label: 'Доп. фотография 1', type: 'file', folder: 'projects' },
-    { name: 'photo_2_alt', label: 'Alt доп. фото 1', type: 'text' },
-    { name: 'photo_3_path', label: 'Доп. фотография 2', type: 'file', folder: 'projects' },
-    { name: 'photo_3_alt', label: 'Alt доп. фото 2', type: 'text' },
+    { name: 'is_active', label: 'Активен', type: 'bool' },
   ],
-  defaults: {
-    seasons_count: 0,
-    participants_count: 0,
-    experts_count: 0,
-    partners_count: 0,
-  },
+  defaults: { seasons_count: 0, participants_count: 0, experts_count: 0, partners_count: 0, is_active: true },
   children: projectChildren,
 };
 
@@ -526,12 +540,20 @@ const projectWorkFormatsSection = buildProjectAdminSection({
   searchPlaceholder: 'Поиск по проекту, названию, описанию...',
 });
 
+const projectPhotosSection = buildProjectAdminSection({
+  key: 'projectPhotosAdmin',
+  label: 'Фотографии проектов',
+  make: () => api.projectPhotosAdmin,
+  childKey: 'photos',
+  searchPlaceholder: 'Поиск по проекту, подписи...',
+});
+
 const projectStagesSection = buildProjectAdminSection({
   key: 'projectStagesAdmin',
   label: 'Этапы проектов',
   make: () => api.projectStagesAdmin,
   childKey: 'stages',
-  searchPlaceholder: 'Поиск по проекту, номеру этапа, описанию...',
+  searchPlaceholder: 'Поиск по проекту, номеру этапа, названию...',
 });
 
 // ============================================================
@@ -545,19 +567,22 @@ const newsSection: SectionDef = {
   searchPlaceholder: 'Поиск по заголовку, тексту, slug...',
   columns: [
     { key: 'id', label: 'ID' },
-    textCol('title', 'Заголовок', 60),
-    { key: 'slug', label: 'Slug' },
+    textCol('title', 'Заголовок', 50),
+    { key: 'category', label: 'Категория' },
     { key: 'news_date', label: 'Дата' },
     photoCol('photo_path', 'Фото'),
+    boolCol('Активна', 'is_active'),
   ],
   fields: [
     { name: 'title', label: 'Заголовок новости', type: 'text', required: true, wide: true },
-    { name: 'full_text', label: 'Большое описание', type: 'textarea', wide: true },
+    { name: 'full_text', label: 'Полное описание', type: 'textarea', wide: true },
+    { name: 'category', label: 'Категория', type: 'text' },
     { name: 'photo_path', label: 'Фото', type: 'file', folder: 'news' },
     { name: 'photo_alt', label: 'Alt фото', type: 'text' },
     { name: 'news_date', label: 'Дата публикации', type: 'date' },
+    { name: 'is_active', label: 'Активна', type: 'bool' },
   ],
-  defaults: {},
+  defaults: { is_active: true },
 };
 
 // ============================================================
@@ -581,8 +606,9 @@ const specialistChildren: ChildSection[] = [
         required: true,
         optionsLoad: lookups.services,
       },
+      { name: 'is_active', label: 'Активна', type: 'bool' },
     ],
-    defaults: { is_primary: false },
+    defaults: { is_active: true },
   },
   {
     key: 'education',
@@ -598,10 +624,12 @@ const specialistChildren: ChildSection[] = [
     fields: [
       { name: 'education_level', label: 'Уровень образования', type: 'text', required: true },
       { name: 'organization', label: 'Образовательная организация', type: 'text', required: true, wide: true },
-      { name: 'year_issued', label: 'Год выдачи', type: 'year', required: true },
+      { name: 'year_issued', label: 'Год выдачи', type: 'number', required: true },
       { name: 'qualification', label: 'Квалификация', type: 'text', required: true },
+      { name: 'document_number', label: 'Номер документа', type: 'text' },
+      { name: 'is_active', label: 'Активна', type: 'bool' },
     ],
-    defaults: {},
+    defaults: { is_active: true },
   },
   {
     key: 'accreditations',
@@ -622,8 +650,10 @@ const specialistChildren: ChildSection[] = [
       { name: 'issue_date', label: 'Дата выдачи', type: 'date', required: true },
       { name: 'expiry_date', label: 'Срок действия', type: 'date', required: true },
       { name: 'note', label: 'Примечание', type: 'text', wide: true },
+      { name: 'document_scan_path', label: 'Скан документа', type: 'file', folder: 'specialists' },
+      { name: 'is_active', label: 'Активна', type: 'bool' },
     ],
-    defaults: {},
+    defaults: { is_active: true },
   },
 ];
 
@@ -631,113 +661,39 @@ const specialistsSection: SectionDef = {
   key: 'specialists',
   label: 'Специалисты',
   make: () => api.specialists,
-  searchPlaceholder: 'Поиск по ФИО, должности...',
+  searchPlaceholder: 'Поиск по фамилии, имени, должности...',
   columns: [
     { key: 'id', label: 'ID' },
-    { key: 'full_name', label: 'ФИО' },
-    { key: 'slug', label: 'Slug' },
-    photoCol('photo_path', 'Фото'),
+    { key: 'last_name', label: 'Фамилия' },
+    { key: 'first_name', label: 'Имя' },
     { key: 'position', label: 'Должность' },
+    photoCol('photo_path', 'Фото врача'),
     { key: 'experience_since', label: 'Стаж с' },
     { key: 'operations_count', label: 'Операций' },
     { key: 'positive_reviews_percent', label: 'Полож. отзывы, %' },
-    boolCol('Рекомендуемый', 'is_featured'),
+    boolCol('Активен', 'is_active'),
   ],
   fields: [
     { name: 'last_name', label: 'Фамилия', type: 'text', required: true },
     { name: 'first_name', label: 'Имя', type: 'text', required: true },
     { name: 'middle_name', label: 'Отчество', type: 'text' },
+    { name: 'position', label: 'Должность', type: 'text', required: true, wide: true },
     { name: 'short_description', label: 'Краткое описание', type: 'textarea', wide: true },
     { name: 'description', label: 'Основное описание', type: 'textarea', wide: true },
-    { name: 'operations_result', label: 'Результат операций', type: 'textarea', wide: true },
     { name: 'experience_since', label: 'Год начала стажа', type: 'year' },
     { name: 'operations_count', label: 'Количество операций', type: 'number' },
     { name: 'positive_reviews_percent', label: 'Положительные отзывы, %', type: 'number' },
-    { name: 'photo_path', label: 'Фото', type: 'file', folder: 'specialists' },
-    { name: 'photo_alt', label: 'Alt фото', type: 'text', wide: true },
+    { name: 'photo_path', label: 'Фото врача', type: 'file', folder: 'specialists' },
+    { name: 'photo_alt', label: 'Alt фото', type: 'text' },
+    { name: 'is_active', label: 'Активен', type: 'bool' },
   ],
-  defaults: { operations_count: 0 },
+  defaults: { operations_count: 0, positive_reviews_percent: 0, is_active: true },
   children: specialistChildren,
 };
 
 // ============================================================
 // ОБРАЗОВАНИЕ, УСЛУГИ И АККРЕДИТАЦИИ СПЕЦИАЛИСТОВ
 // ============================================================
-
-const specialistExperienceSection: SectionDef = {
-  key: 'specialistExperienceAdmin',
-  label: 'Стаж',
-  make: () => api.specialistExperienceAdmin,
-  searchPlaceholder: 'Поиск по специалисту, названию, описанию...',
-  columns: [
-    { key: 'id', label: 'ID' },
-    { key: 'specialist_name', label: 'Специалист', render: (row) => String(row.specialist_name ?? '-') },
-    { key: 'title', label: 'Название' },
-    textCol('description', 'Описание', 50),
-  ],
-  fields: [
-    {
-      name: 'specialist_id',
-      label: 'Специалист',
-      type: 'select',
-      required: true,
-      optionsLoad: lookups.specialists,
-    },
-    { name: 'title', label: 'Название', type: 'text', required: true, wide: true },
-    { name: 'description', label: 'Описание', type: 'textarea', wide: true },
-  ],
-  defaults: {},
-};
-
-const specialistOperationsSection: SectionDef = {
-  key: 'specialistOperationsAdmin',
-  label: 'Операции в клинике',
-  make: () => api.specialistOperationsAdmin,
-  searchPlaceholder: 'Поиск по специалисту, названию, описанию...',
-  columns: [
-    { key: 'id', label: 'ID' },
-    { key: 'specialist_name', label: 'Специалист', render: (row) => String(row.specialist_name ?? '-') },
-    { key: 'title', label: 'Название' },
-    textCol('description', 'Описание', 50),
-  ],
-  fields: [
-    {
-      name: 'specialist_id',
-      label: 'Специалист',
-      type: 'select',
-      required: true,
-      optionsLoad: lookups.specialists,
-    },
-    { name: 'title', label: 'Название операции', type: 'text', required: true, wide: true },
-    { name: 'description', label: 'Описание', type: 'textarea', wide: true },
-  ],
-  defaults: {},
-};
-
-const specialistPositiveReviewsSection: SectionDef = {
-  key: 'specialistPositiveReviewsAdmin',
-  label: 'Положительные отзывы',
-  make: () => api.specialistPositiveReviewsAdmin,
-  searchPlaceholder: 'Поиск по специалисту, заголовку, тексту...',
-  columns: [
-    { key: 'id', label: 'ID' },
-    { key: 'specialist_name', label: 'Специалист', render: (row) => String(row.specialist_name ?? '-') },
-    { key: 'title', label: 'Заголовок' },
-    textCol('description', 'Текст', 50),
-  ],
-  fields: [
-    {
-      name: 'specialist_id',
-      label: 'Специалист',
-      type: 'select',
-      required: true,
-      optionsLoad: lookups.specialists,
-    },
-    { name: 'title', label: 'Заголовок отзыва', type: 'text', required: true, wide: true },
-    { name: 'description', label: 'Текст отзыва', type: 'textarea', wide: true },
-  ],
-  defaults: {},
-};
 
 const specialistEducationSection: SectionDef = {
   key: 'specialistEducationAdmin',
@@ -762,10 +718,45 @@ const specialistEducationSection: SectionDef = {
     },
     { name: 'education_level', label: 'Уровень образования', type: 'text', required: true },
     { name: 'organization', label: 'Образовательная организация', type: 'text', required: true, wide: true },
-    { name: 'year_issued', label: 'Год выдачи', type: 'year', required: true },
+    { name: 'year_issued', label: 'Год выдачи', type: 'number', required: true },
     { name: 'qualification', label: 'Квалификация', type: 'text', required: true },
+    { name: 'document_number', label: 'Номер документа', type: 'text' },
   ],
   defaults: {},
+};
+
+const specialistAccreditationsSection: SectionDef = {
+  key: 'specialistAccreditationsAdmin',
+  label: 'Аккредитации специалистов',
+  make: () => api.specialistAccreditationsAdmin,
+  searchPlaceholder: 'Поиск по специалисту, специальности, документу...',
+  columns: [
+    { key: 'id', label: 'ID' },
+    { key: 'specialist_name', label: 'Специалист', render: (row) => String(row.specialist_name ?? '—') },
+    { key: 'document_type', label: 'Тип документа' },
+    { key: 'specialty', label: 'Специальность' },
+    { key: 'issue_date', label: 'Выдан' },
+    { key: 'expiry_date', label: 'Действует до' },
+    boolCol('Активна', 'is_active'),
+  ],
+  fields: [
+    {
+      name: 'specialist_id',
+      label: 'Специалист',
+      type: 'select',
+      required: true,
+      optionsLoad: lookups.specialists,
+    },
+    { name: 'document_type', label: 'Тип документа', type: 'text', required: true },
+    { name: 'specialty', label: 'Специальность', type: 'text', required: true, wide: true },
+    { name: 'position_title', label: 'Должность', type: 'text', wide: true },
+    { name: 'issue_date', label: 'Дата выдачи', type: 'date', required: true },
+    { name: 'expiry_date', label: 'Срок действия', type: 'date', required: true },
+    { name: 'note', label: 'Примечание', type: 'text', wide: true },
+    { name: 'document_scan_path', label: 'Скан документа', type: 'file', folder: 'specialists' },
+    { name: 'is_active', label: 'Активна', type: 'bool' },
+  ],
+  defaults: { is_active: true },
 };
 
 const specialistServicesSection: SectionDef = {
@@ -777,6 +768,7 @@ const specialistServicesSection: SectionDef = {
     { key: 'id', label: 'ID' },
     { key: 'specialist_name', label: 'Специалист', render: (row) => String(row.specialist_name ?? '—') },
     { key: 'service_name', label: 'Услуга', render: (row) => String(row.service_name ?? '—') },
+    boolCol('Активна', 'is_active'),
   ],
   fields: [
     {
@@ -793,102 +785,103 @@ const specialistServicesSection: SectionDef = {
       required: true,
       optionsLoad: lookups.services,
     },
+    { name: 'is_active', label: 'Активна', type: 'bool' },
   ],
-  defaults: { is_primary: false },
-};
-
-const specialistAccreditationsSection: SectionDef = {
-  key: 'specialistAccreditationsAdmin',
-  label: 'Аккредитации специалистов',
-  make: () => api.specialistAccreditationsAdmin,
-  searchPlaceholder: 'Поиск по специалисту, специальности, документу...',
-  columns: [
-    { key: 'id', label: 'ID' },
-    { key: 'specialist_name', label: 'Специалист', render: (row) => String(row.specialist_name ?? '—') },
-    { key: 'document_type', label: 'Тип документа' },
-    { key: 'specialty', label: 'Специальность' },
-    { key: 'issue_date', label: 'Выдан' },
-    { key: 'expiry_date', label: 'Действует до' },
-    textCol('note', 'Примечание', 40),
-  ],
-  fields: [
-    {
-      name: 'specialist_id',
-      label: 'Специалист',
-      type: 'select',
-      required: true,
-      optionsLoad: lookups.specialists,
-    },
-    { name: 'document_type', label: 'Тип документа', type: 'text', required: true },
-    { name: 'specialty', label: 'Специальность', type: 'text', required: true, wide: true },
-    { name: 'position_title', label: 'Должность', type: 'text', wide: true },
-    { name: 'issue_date', label: 'Дата выдачи', type: 'date', required: true },
-    { name: 'expiry_date', label: 'Срок действия', type: 'date', required: true },
-    { name: 'note', label: 'Примечание', type: 'text', wide: true },
-  ],
-  defaults: {},
+  defaults: { is_active: true },
 };
 
 // ============================================================
 // ЦЕНЫ НА УСЛУГИ (БЕЗ ИЗМЕНЕНИЙ)
 // ============================================================
 
-const pricesSection: SectionDef = {
-  key: 'prices',
-  label: 'Цены на услуги',
-  make: () => api.priceLists,
-  searchPlaceholder: 'Поиск по наименованию...',
+const priceGroupsSection: SectionDef = {
+  key: 'priceGroups',
+  label: 'Разделы',
+  make: () => api.priceGroups,
+  searchPlaceholder: 'Поиск по названию раздела...',
   columns: [
     { key: 'id', label: 'ID' },
-    { key: 'name', label: 'Наименование' },
-    { key: 'price_from', label: 'Цена от, ₽' },
+    textCol('name', 'Наименование'),
+    boolCol('Активен', 'is_active'),
   ],
   fields: [
-    { name: 'name', label: 'Наименование', type: 'text', required: true, wide: true },
-    { name: 'price_from', label: 'Цена от, ₽', type: 'number' },
+    { name: 'name', label: 'Наименование', type: 'text', required: true },
+    { name: 'is_active', label: 'Активен', type: 'bool' },
   ],
-  defaults: {},
+  defaults: { is_active: true },
+};
+
+const pricesSection: SectionDef = {
+  key: 'prices',
+  label: 'Разделы цен',
+  make: () => api.priceLists,
+  searchPlaceholder: 'Поиск по названию раздела...',
+  columns: [
+    { key: 'id', label: 'ID' },
+    { key: 'group_name', label: 'Раздел', render: (row) => String(row.group_name ?? '—') },
+    textCol('section_name', 'Название раздела цен'),
+    { key: 'min_price', label: 'Цена от, руб' },
+    boolCol('Активен', 'is_active'),
+  ],
+  fields: [
+    { name: 'group_id', label: 'Раздел', type: 'select', optionsLoad: lookups.priceGroups },
+    { name: 'section_name', label: 'Название раздела цен', type: 'text', required: true },
+    { name: 'min_price', label: 'Цена от, руб', type: 'number' },
+    { name: 'is_active', label: 'Активен', type: 'bool' },
+  ],
+  defaults: { is_active: true },
+};
+
+const priceCategoryGroupsSection: SectionDef = {
+  key: 'priceCategoryGroups',
+  label: 'Категории прайс-листа',
+  make: () => api.priceCategoryGroups,
+  searchPlaceholder: 'Поиск по услуге, коду, разделу...',
+  columns: [
+    { key: 'id', label: 'ID' },
+    { key: 'section_name', label: 'Раздел цен', render: (row) => String(row.section_name ?? '—') },
+    { key: 'service_code', label: 'Код мед. услуги' },
+    { key: 'mics_code', label: 'Код МИС' },
+    textCol('service_name', 'Наименование услуги', 50),
+    { key: 'duration_min', label: 'Мин.' },
+    boolCol('Активна', 'is_active'),
+  ],
+  fields: [
+    { name: 'section_id', label: 'Раздел цен', type: 'select', required: true, optionsLoad: lookups.priceLists },
+    { name: 'service_code', label: 'Код мед. услуги', type: 'text' },
+    { name: 'mics_code', label: 'Код МИС', type: 'text' },
+    { name: 'service_name', label: 'Наименование услуги', type: 'textarea', required: true, wide: true },
+    { name: 'duration_min', label: 'Время, мин', type: 'number' },
+    { name: 'is_active', label: 'Активна', type: 'bool' },
+  ],
+  defaults: { is_active: true },
 };
 
 const priceCategoriesSection: SectionDef = {
   key: 'priceCategories',
-  label: 'Категории цены на услуги',
+  label: 'Позиции прайс-листа',
   make: () => api.priceCategories,
-  searchPlaceholder: 'Поиск по цене, коду, наименованию...',
+  searchPlaceholder: 'Поиск по услуге, коду, разделу...',
   columns: [
     { key: 'id', label: 'ID' },
-    { key: 'price_name', label: 'Цены на услуги', render: (row) => String(row.price_name ?? '-') },
-    { key: 'service_code', label: 'Код Номенклатуры мед услуг' },
+    { key: 'section_name', label: 'Раздел цен', render: (row) => String(row.section_name ?? '—') },
+    { key: 'service_code', label: 'Код мед. услуги' },
     { key: 'mics_code', label: 'Код МИС' },
-    textCol('service_name', 'Наименование медицинской услуги', 70),
-    { key: 'category', label: 'Категория' },
-    { key: 'duration_min', label: 'Время, мин' },
-    { key: 'price', label: 'Цена, ₽' },
-    { key: 'price_category_1', label: 'Цена, категория I, ₽' },
-    { key: 'price_category_2', label: 'Цена, категория II, ₽' },
-    { key: 'price_category_3', label: 'Цена, категория III, ₽' },
-    { key: 'price_single', label: 'Единая цена, ₽' },
+    textCol('service_name', 'Наименование услуги', 50),
+    { key: 'duration_min', label: 'Мин.' },
+    { key: 'price_single', label: 'Единая, руб' },
+    boolCol('Активна', 'is_active'),
   ],
   fields: [
-    {
-      name: 'price_id',
-      label: 'Цены на услуги',
-      type: 'select',
-      required: true,
-      optionsLoad: lookups.priceLists,
-    },
-    { name: 'service_code', label: 'Код Номенклатуры мед услуг', type: 'text' },
+    { name: 'section_id', label: 'Раздел цен', type: 'select', required: true, optionsLoad: lookups.priceLists },
+    { name: 'service_code', label: 'Код мед. услуги', type: 'text' },
     { name: 'mics_code', label: 'Код МИС', type: 'text' },
-    { name: 'service_name', label: 'Наименование медицинской услуги', type: 'textarea', required: true, wide: true },
-    { name: 'category', label: 'Категория', type: 'text' },
+    { name: 'service_name', label: 'Наименование услуги', type: 'textarea', required: true, wide: true },
     { name: 'duration_min', label: 'Время, мин', type: 'number' },
-    { name: 'price', label: 'Цена, ₽', type: 'number' },
-    { name: 'price_category_1', label: 'Цена, категория I, ₽', type: 'number' },
-    { name: 'price_category_2', label: 'Цена, категория II, ₽', type: 'number' },
-    { name: 'price_category_3', label: 'Цена, категория III, ₽', type: 'number' },
-    { name: 'price_single', label: 'Единая цена, ₽', type: 'number' },
+    { name: 'price_single', label: 'Единая цена, руб', type: 'number' },
+    { name: 'is_active', label: 'Активна', type: 'bool' },
   ],
-  defaults: {},
+  defaults: { is_active: true },
 };
 
 // ============================================================
@@ -914,6 +907,7 @@ const NAV_GROUPS: NavGroup[] = [
       projectDetailsSection,
       projectPartnersSection,
       projectWorkFormatsSection,
+      projectPhotosSection,
       projectStagesSection,
     ],
   },
@@ -922,9 +916,6 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Специалисты',
     sections: [
       specialistsSection,
-      specialistExperienceSection,
-      specialistOperationsSection,
-      specialistPositiveReviewsSection,
       specialistEducationSection,
       specialistServicesSection,
       specialistAccreditationsSection,
@@ -938,7 +929,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     key: 'prices',
     label: 'Цены',
-    sections: [pricesSection, priceCategoriesSection],
+    sections: [priceGroupsSection, pricesSection, priceCategoryGroupsSection, priceCategoriesSection],
   },
 ];
 
